@@ -22,16 +22,22 @@ jobs:
       - name: verify and sign
         env:
           GH_TOKEN: ${{ github.token }}
-          CODEWORD: ${{ secrets.WALL_CODEWORD }}
+          CODEWORDS: ${{ secrets.WALL_CODEWORD }}
           LOGIN: ${{ github.event.issue.user.login }}
           BODY: ${{ github.event.issue.body }}
           NUMBER: ${{ github.event.issue.number }}
         run: |
           login=$(printf '%s' "$LOGIN" | tr '[:upper:]' '[:lower:]')
-          expected=$(printf '%s' "$CODEWORD:$login" | sha256sum | cut -d' ' -f1)
           given=$(printf '%s' "$BODY" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
 
-          if [ "$given" != "$expected" ]; then
+          # the secret holds every accepted name for the codeword, space-separated
+          match=""
+          for word in $CODEWORDS; do
+            expected=$(printf '%s' "$word:$login" | sha256sum | cut -d' ' -f1)
+            [ "$given" = "$expected" ] && match=1
+          done
+
+          if [ -z "$match" ]; then
             gh issue comment "$NUMBER" --body "the board doesn't recognise you. hash it with *your* username, lowercase."
             gh issue close "$NUMBER" --reason "not planned"
             exit 0

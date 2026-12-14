@@ -4,8 +4,8 @@
   <img alt="FILE 13. subject: rizzler13. occupation: tinkerer. about, focus, contact: redacted. clearance: you don't have it. yet." src="assets/dossier-dark.svg" width="100%">
 </picture>
 
-the rest of this file is [locked](vault.md). the key is somewhere in this repo.
-no brute force needed. none will help.
+the rest of this file is in the [vault](vault.md). the key is somewhere in this repo.
+no brute force needed. none will help. **[→ open terminal](https://rizzler13.github.io/rizzler13/)**
 
 ### standing orders
 

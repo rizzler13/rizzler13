@@ -1,38 +1,51 @@
-```
------BEGIN VAULT-----
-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
------END VAULT-----
+## you've reached the vault
+
+everything below is encrypted. inside: who i am, how to reach me,
+and how to get your name on the wall.
+
+the key is hidden somewhere in this repo. once you have it:
+
+**→ [open the vault terminal](https://rizzler13.github.io/rizzler13/)** and type `unlock <key>`
+
+or do it the old-fashioned way: copy the block below into `vault.txt` and run
+
+```sh
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -a -in vault.txt -pass pass:<key>
 ```
 
-`aes-256-cbc` · `pbkdf2, 600000 iterations` · `base64` · openssl-compatible
+stuck? the terminal takes `hint`.
+
+```
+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
+```

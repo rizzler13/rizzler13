@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>file 13 // vault</title>
+<meta name="description" content="you found the door. the key is up to you.">
+<style>
+  :root {
+    --bg: #0d1117; --fg: #e6edf3; --dim: #7d8590; --accent: #ff7b72;
+    --ok: #7ee787; --border: #30363d;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #ffffff; --fg: #1f2328; --dim: #656d76; --accent: #cf222e; --ok: #1a7f37; --border: #d0d7de; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+  body {
+    font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 860px; padding: 28px 20px 40vh; }
+  header { display: flex; justify-content: space-between; color: var(--dim); border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+  #out { white-space: pre-wrap; word-break: break-word; }
+  .dim { color: var(--dim); }
+  .accent { color: var(--accent); }
+  .ok { color: var(--ok); }
+  a { color: var(--accent); }
+  .line { display: flex; gap: .6ch; }
+  .prompt { color: var(--accent); white-space: nowrap; }
+  input {
+    flex: 1; background: transparent; border: 0; outline: 0; color: var(--fg);
+    font: inherit; caret-color: var(--accent); padding: 0;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><span>FILE 13 // VAULT</span><span id="clearance">CLEARANCE: NONE</span></header>
+  <div id="out"></div>
+  <div class="line"><span class="prompt" id="ps">visitor@file13:~$</span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-label="terminal input"></div>
+</main>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  const input = document.getElementById("in");
+  const ps = document.getElementById("ps");
+  const clearanceEl = document.getElementById("clearance");
+  const REPO = "rizzler13/rizzler13";
+
+  let dossier = null;
+  const history = [];
+  let hIdx = 0;
+
+  function print(text = "", cls = "") {
+    const span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text + "\n";
+    out.appendChild(span);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function printLink(label, href) {
+    const a = document.createElement("a");
+    a.href = href; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = label;
+    out.appendChild(a);
+    out.appendChild(document.createTextNode("\n"));
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function typeOut(text, cls = "", delay = 12) {
+    for (const line of text.split("\n")) {
+      print(line, cls);
+      await sleep(delay);
+    }
+  }
+
+  function b64bytes(s) {
+    return Uint8Array.from(atob(s.replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  }
+
+  // openssl enc -aes-256-cbc -pbkdf2 -iter 600000: "Salted__" | salt(8) | ciphertext,
+  // key and iv are the first 48 bytes of PBKDF2-HMAC-SHA256(pass, salt).
+  async function openVault(pass) {
+    const blob = b64bytes(await (await fetch("vault.b64", { cache: "no-store" })).text());
+    if (new TextDecoder().decode(blob.slice(0, 8)) !== "Salted__") throw new Error("vault corrupted");
+    const salt = blob.slice(8, 16);
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, material, 384));
+    const key = await crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-CBC", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-CBC", iv: bits.slice(32, 48) }, key, blob.slice(16));
+    const text = new TextDecoder().decode(plain);
+    if (!text.includes("FILE 13")) throw new Error("wrong key");
+    return text;
+  }
+
+  async function sha256hex(s) {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function setCleared() {
+    ps.textContent = "agent@file13:~$";
+    clearanceEl.textContent = "CLEARANCE: GRANTED";
+    clearanceEl.className = "ok";
+  }
+
+  const HINTS = [
+    "the standing orders were written for people who read down, not across.",
+    "not every ref is a branch or a tag. ask the remote what it's holding.",
+    "brooklyn, 1953. a newsboy drops a nickel and it splits in two.",
+    "the board has two holes. its top row is the mnemonic in the commit message.",
+  ];
+
+  const commands = {
+    help() {
+      print("commands", "dim");
+      print("  unlock <key>              open the vault");
+      print("  cat dossier.txt           read the file (after unlock)");
+      print("  checkin <codeword> <you>  get your name on the wall (after unlock)");
+      print("  hint [1-4]                a nudge, if you need one");
+      print("  ls · whoami · clear · history");
+    },
+
+    ls() {
+      print(dossier ? "dossier.txt" : "vault.enc  (locked)", dossier ? "" : "dim");
+    },
+
+    whoami() {
+      print(dossier ? "agent. you earned it." : "visitor. clearance: none.");
+    },
+
+    async unlock(args) {
+      const pass = args.join(" ");
+      if (!pass) return print("usage: unlock <key>", "dim");
+      if (dossier) return print("already open, agent. try `cat dossier.txt`.", "dim");
+      print("deriving key (600,000 rounds)...", "dim");
+      input.disabled = true;
+      try {
+        dossier = await openVault(pass);
+        setCleared();
+        print("access granted.", "ok");
+        print("");
+        await typeOut(dossier);
+        print("");
+        print("next: `checkin <codeword> <your-github-username>`", "dim");
+      } catch (e) {
+        print(e.message === "vault corrupted" ? "the vault is damaged. tell the owner." : "access denied.", "accent");
+      } finally {
+        input.disabled = false;
+        input.focus();
+      }
+    },
+
+    async cat(args) {
+      if (args[0] === "vault.enc") return print("it's encrypted. that's the point.", "dim");
+      if (args[0] !== "dossier.txt") return print(`cat: ${args[0] || ""}: no such file`, "dim");
+      if (!dossier) return print("cat: dossier.txt: permission denied", "accent");
+      await typeOut(dossier, "", 4);
+    },
+
+    async checkin(args) {
+      if (!dossier) return print("the wall is for agents. unlock the vault first.", "accent");
+      const [codeword, user] = args;
+      if (!codeword || !user) return print("usage: checkin <codeword> <your-github-username>", "dim");
+      const hash = await sha256hex(`${codeword.toLowerCase()}:${user.toLowerCase()}`);
+      print("your proof:", "dim");
+      print(hash);
+      print("");
+      print("only you can use it. the board checks it against your username.", "dim");
+      const url = `https://github.com/${REPO}/issues/new?title=check-in&body=${hash}`;
+      printLink("→ submit check-in", url);
+      print("if the codeword is wrong, the board will tell you. nothing else is sent anywhere.", "dim");
+    },
+
+    hint(args) {
+      const n = Number(args[0]);
+      if (!n) {
+        print("hint 1..4. each one gives away a little more. take the smallest you need.", "dim");
+        return;
+      }
+      if (n < 1 || n > HINTS.length) return print("there are only four.", "dim");
+      print(HINTS[n - 1]);
+    },
+
+    history() {
+      history.forEach((h, i) => print(`  ${i + 1}  ${h}`, "dim"));
+    },
+
+    clear() { out.textContent = ""; },
+
+    sudo() { print("nice try, agent. this incident will be reported.", "accent"); },
+    rm() { print("the board appreciates your enthusiasm.", "dim"); },
+    exit() { print("there's no leaving. only the wall.", "dim"); },
+  };
+
+  async function run(line) {
+    const [cmd, ...args] = line.trim().split(/\s+/);
+    if (!cmd) return;
+    const fn = commands[cmd.toLowerCase()];
+    if (fn) await fn(args);
+    else print(`${cmd}: command not found. try \`help\`.`, "dim");
+  }
+
+  input.addEventListener("keydown", async (e) => {
+    if (e.key === "Enter") {
+      const line = input.value;
+      input.value = "";
+      print(`${ps.textContent} ${line}`, "dim");
+      if (line.trim()) { history.push(line); hIdx = history.length; }
+      await run(line);
+    } else if (e.key === "ArrowUp" && hIdx > 0) {
+      input.value = history[--hIdx]; e.preventDefault();
+    } else if (e.key === "ArrowDown") {
+      hIdx = Math.min(hIdx + 1, history.length);
+      input.value = history[hIdx] || ""; e.preventDefault();
+    } else if (e.key === "l" && e.ctrlKey) {
+      out.textContent = ""; e.preventDefault();
+    }
+  });
+
+  document.addEventListener("click", () => { if (!getSelection().toString()) input.focus(); });
+
+  (async () => {
+    await typeOut([
+      "FILE 13 // secure terminal",
+      "",
+      "you found the door. the key is up to you.",
+      "type `help`.",
+      "",
+    ].join("\n"), "dim", 60);
+    input.focus();
+  })();
+})();
+</script>
+</body>
+</html>

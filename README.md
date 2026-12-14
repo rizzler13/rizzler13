@@ -7,7 +7,7 @@
 ### the trail
 
 the rest of this file is locked in a vault. the key isn't guessable; you have to follow the trail to it.
-no clone, no install. about ten minutes, a browser, and the [terminal →](https://rizzler13.github.io/rizzler13/)
+no clone, no install. follow here [terminal →](https://rizzler13.github.io/rizzler13/)
 
 ```
 [1] the orders  ──▶  [2] ░░░░░░░░░░  ──▶  [3] ░░░░░░░░░░  ──▶  [4] the vault

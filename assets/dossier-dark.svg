@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300">
+<!-- redaction is only as good as the person doing it. -->
+<style>
+text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:15px}
+.bar{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:ink .5s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes ink{to{transform:scaleX(1)}}
+.stamp{opacity:0;transform-box:fill-box;transform-origin:center;animation:thump .35s cubic-bezier(.2,1.6,.4,1) 2.2s forwards}
+@keyframes thump{0%{opacity:0;transform:rotate(-12deg) scale(1.8)}100%{opacity:.9;transform:rotate(-12deg) scale(1)}}
+.cur{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<rect x="0.5" y="0.5" width="819" height="299" rx="10" fill="#0d1117" stroke="#30363d"/>
+<text x="40" y="48" fill="#7d8590">FILE 13</text>
+<text x="780" y="48" text-anchor="end" fill="#7d8590">EYES ONLY</text>
+<line x1="40" y1="66" x2="780" y2="66" stroke="#30363d"/>
+<text x="40" y="104" fill="#7d8590">SUBJECT</text>
+<text x="166.0" y="104" fill="#e6edf3">rizzler13</text>
+<text x="40" y="132" fill="#7d8590">OCCUPATION</text>
+<text x="166.0" y="132" fill="#e6edf3">tinkerer</text>
+<text x="40" y="160" fill="#7d8590">ABOUT</text>
+<text x="166.0" y="160" fill="#000000">nice try. this isn&#x27;t how it works.</text>
+<rect class="bar" x="163.0" y="146" width="312.0" height="19" fill="#000000" style="animation-delay:1.20s"/>
+<text x="40" y="188" fill="#7d8590">FOCUS</text>
+<text x="166.0" y="188" fill="#000000">read the standing orders.</text>
+<rect class="bar" x="163.0" y="174" width="240.0" height="19" fill="#000000" style="animation-delay:1.55s"/>
+<text x="40" y="216" fill="#7d8590">CONTACT</text>
+<text x="166.0" y="216" fill="#000000">first letters, agent.</text>
+<rect class="bar" x="163.0" y="202" width="195.0" height="19" fill="#000000" style="animation-delay:1.90s"/>
+<text x="40" y="244" fill="#7d8590">CLEARANCE</text>
+<text x="166.0" y="244" fill="#e6edf3">you don&#x27;t have it. yet.</text>
+<rect class="cur" x="377.0" y="231" width="9" height="17" fill="#e6edf3"/>
+<g class="stamp"><rect x="520" y="150" width="220" height="52" rx="6" fill="none" stroke="#ff7b72" stroke-width="3"/><text x="630" y="185" text-anchor="middle" fill="#ff7b72" style="font-size:24px;font-weight:700;letter-spacing:4px">CLASSIFIED</text></g>
+</svg>

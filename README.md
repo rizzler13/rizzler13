@@ -10,8 +10,8 @@ the rest of this file is locked in a vault. the key isn't guessable; you have to
 no clone, no install. about ten minutes, a browser, and the [terminal →](https://rizzler13.github.io/rizzler13/)
 
 ```
-[1] the orders  ──▶  [2] ░░░░░░░░░░  ──▶  [3] ░░░░░░░░░░  ──▶  [4] the vault  ──▶  the wall
-     ▲ start here       (in the terminal from here on)
+[1] the orders  ──▶  [2] ░░░░░░░░░░  ──▶  [3] ░░░░░░░░░░  ──▶  [4] the vault
+     ▲ start here       (in the terminal from here on)       we have a file on you too.
 ```
 
 stuck? the terminal takes `hint 1` to `hint 4`.
@@ -38,12 +38,3 @@ End every transmission with a full stop.
 | **[saraswati](https://github.com/rizzler13/saraswati)** | a radar for AI research. arXiv + hugging face trending + github star velocity, ranked, with an agent to talk any paper through. |
 
 **accepted upstream:** [element-web#34427](https://github.com/element-hq/element-web/pull/34427) · [aslprep#649](https://github.com/PennLINC/aslprep/pull/649)
-
-### the wall
-
-agents who opened the vault. instructions for signing are inside it.
-
-| agent | no. | date |
-| --- | --- | --- |
-| *no one yet* | | | <!-- wall:empty -->
-<!-- wall:end -->

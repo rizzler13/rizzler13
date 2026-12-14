@@ -8,10 +8,10 @@
 <style>
   :root {
     --bg: #0d1117; --fg: #e6edf3; --dim: #7d8590; --accent: #ff7b72;
-    --ok: #7ee787; --border: #30363d;
+    --ok: #7ee787; --border: #30363d; --mask: #30363d;
   }
   @media (prefers-color-scheme: light) {
-    :root { --bg: #ffffff; --fg: #1f2328; --dim: #656d76; --accent: #cf222e; --ok: #1a7f37; --border: #d0d7de; }
+    :root { --bg: #ffffff; --fg: #1f2328; --dim: #656d76; --accent: #cf222e; --ok: #1a7f37; --border: #d0d7de; --mask: #d0d7de; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
@@ -28,6 +28,9 @@
   a { color: var(--accent); }
   .line { display: flex; gap: .6ch; }
   .prompt { color: var(--accent); white-space: nowrap; }
+  .tok { border-radius: 3px; transition: color .15s, background-color .15s; }
+  .tok.hot { color: var(--accent); }
+  .tok.masked { color: transparent; background: var(--mask); }
   input {
     flex: 1; background: transparent; border: 0; outline: 0; color: var(--fg);
     font: inherit; caret-color: var(--accent); padding: 0;
@@ -60,14 +63,6 @@
     window.scrollTo(0, document.body.scrollHeight);
   }
 
-  function printLink(label, href) {
-    const a = document.createElement("a");
-    a.href = href; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = label;
-    out.appendChild(a);
-    out.appendChild(document.createTextNode("\n"));
-  }
-
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function typeOut(text, cls = "", delay = 12) {
@@ -97,15 +92,173 @@
     return text;
   }
 
-  async function sha256hex(s) {
-    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  function setPrompt() {
+    const who = agent ? agent.codename.toLowerCase().replace(/ /g, "-") : dossier || burned ? "agent" : "visitor";
+    ps.textContent = mode === "username" ? "github username:" : `${who}@file13:~$`;
   }
 
-  function setCleared() {
-    ps.textContent = "agent@file13:~$";
-    clearanceEl.textContent = "CLEARANCE: GRANTED";
-    clearanceEl.className = "ok";
+  function setClearance(label, cls) {
+    clearanceEl.textContent = `CLEARANCE: ${label}`;
+    clearanceEl.className = cls;
+  }
+
+  // ---- the self-destruct: the dossier re-masks token by token, like masked diffusion run backwards
+
+  const BURN_SECONDS = 30;
+  const BURN_STEPS = 12;
+  let mode = "cmd";          // "cmd" | "burning" | "username"
+  let burned = false;
+  let skipBurn = false;
+
+  async function renderBurnable(text) {
+    const box = document.createElement("div");
+    out.appendChild(box);
+    for (const line of text.split("\n")) {
+      for (const part of line.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) { box.appendChild(document.createTextNode(part)); continue; }
+        const t = document.createElement("span");
+        t.className = "tok";
+        t.textContent = part;
+        box.appendChild(t);
+      }
+      box.appendChild(document.createTextNode("\n"));
+      window.scrollTo(0, document.body.scrollHeight);
+      await sleep(12);
+    }
+    return box;
+  }
+
+  async function selfDestruct(box) {
+    mode = "burning";
+    skipBurn = false;
+    input.disabled = true;
+    const status = document.createElement("span");
+    status.className = "accent";
+    out.appendChild(status);
+    out.appendChild(document.createTextNode("\n"));
+    print("press enter to burn it now.", "dim");
+    for (let s = BURN_SECONDS; s > 0 && !skipBurn; s--) {
+      status.textContent = `this file will self-destruct in ${s}s`;
+      for (let i = 0; i < 10 && !skipBurn; i++) await sleep(100);
+    }
+
+    const toks = [...box.querySelectorAll(".tok")];
+    for (let i = toks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [toks[i], toks[j]] = [toks[j], toks[i]];
+    }
+    box.scrollIntoView({ block: "start", behavior: "smooth" });
+    const per = Math.ceil(toks.length / BURN_STEPS);
+    for (let step = 1; step <= BURN_STEPS; step++) {
+      status.textContent = `re-masking  step ${String(step).padStart(2, "0")}/${BURN_STEPS}`;
+      const batch = toks.slice((step - 1) * per, step * per);
+      batch.forEach((t) => t.classList.add("hot"));
+      await sleep(120);
+      batch.forEach((t) => { t.classList.remove("hot"); t.classList.add("masked"); });
+      await sleep(160);
+    }
+    status.textContent = "file 13: destroyed.";
+    dossier = null;
+    burned = true;
+    setClearance("REVOKED", "accent");
+    mode = "cmd";
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  // ---- the file on them: built from their public github profile
+
+  let agent = null;
+  const ADJ = ["SILENT", "IRON", "PALE", "CROOKED", "AMBER", "HOLLOW", "NORTHERN", "PAPER", "VELVET", "GLASS",
+    "QUIET", "BROKEN", "COPPER", "MIDNIGHT", "WINTER", "LAST", "CRIMSON", "GREY", "STRAY", "SALT", "ASH", "WIRE", "DEEP", "LONG"];
+  const NOUN = ["HERON", "LANTERN", "MERIDIAN", "SPARROW", "ORCHID", "FALCON", "CIPHER", "TIDE", "COMPASS", "LOOM",
+    "VESPER", "ANVIL", "KESTREL", "MONSOON", "PILGRIM", "ATLAS", "HARBOR", "RAVEN", "SPINDLE", "ECHO", "NICKEL", "ORBIT", "BEACON", "MOTH"];
+
+  function codenameFor(login) {
+    let h = 2166136261;
+    for (const c of login.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    return `${ADJ[h % ADJ.length]} ${NOUN[(h >>> 8) % NOUN.length]}`;
+  }
+
+  function ago(iso) {
+    const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+    if (days < 1) return "today";
+    if (days < 60) return `${days} day${days === 1 ? "" : "s"} ago`;
+    if (days < 730) return `${Math.floor(days / 30)} months ago`;
+    return `${Math.floor(days / 365)} years ago`;
+  }
+
+  function assess(u, own, stars) {
+    const years = (Date.now() - new Date(u.created_at)) / 31557600000;
+    const notes = [];
+    if (u.followers >= 1000) notes.push("high-profile. hard to tail.");
+    if (stars >= 500) notes.push("known to the public. handle with care.");
+    if (years >= 10) notes.push("veteran. has seen things. possibly svn.");
+    if (u.public_repos >= 60) notes.push("prolific. leaves commits everywhere.");
+    if (own.length && own.length <= 4) notes.push("low profile. we respect that.");
+    if (!u.bio) notes.push("no bio. smart.");
+    notes.push("cracked file 13. keep an eye on this one.");
+    return notes.slice(0, 2);
+  }
+
+  async function fileOn(name) {
+    const login = (name || "").replace(/^@/, "").trim();
+    if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(login)) return print("that doesn't look like a github username.", "accent");
+    print(`pulling records on @${login} ...`, "dim");
+    const res = await fetch(`https://api.github.com/users/${login}`);
+    if (res.status === 404) return print(`no record of @${login}. check the spelling, then \`file <username>\`.`, "accent");
+    if (!res.ok) return print("records are sealed right now (github rate limit?). try `file <username>` in a bit.", "accent");
+    const u = await res.json();
+    const rr = await fetch(`https://api.github.com/users/${login}/repos?per_page=100&type=owner&sort=pushed`);
+    const repos = rr.ok ? await rr.json() : [];
+    const own = repos.filter((r) => !r.fork);
+    const langs = {};
+    own.forEach((r) => { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
+    const top = Object.entries(langs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l]) => l);
+    const best = [...own].sort((a, b) => b.stargazers_count - a.stargazers_count)[0];
+    const stars = own.reduce((n, r) => n + r.stargazers_count, 0);
+    const last = own[0] || repos[0];
+    const since = new Date(u.created_at);
+    const years = Math.floor((Date.now() - since) / 31557600000);
+    const codename = codenameFor(u.login);
+    const fileNo = String((u.id % 9000) + 1000);
+
+    const rows = [
+      ["CODENAME", codename],
+      ["REAL NAME", u.name || "unknown. good."],
+      ["BASE", u.location || "undisclosed"],
+      ["IN THE FIELD", `since ${since.getFullYear()} (${years} yr${years === 1 ? "" : "s"})`],
+      ["CAPABILITIES", top.length ? top.join(", ") : "unknown. suspicious."],
+      ["NOTABLE OP", best ? `${best.name}${best.stargazers_count ? ` (★ ${best.stargazers_count.toLocaleString("en-US")})` : ""}` : "none on record"],
+      ["ASSETS", `${u.public_repos.toLocaleString("en-US")} repos · ${u.followers.toLocaleString("en-US")} followers`],
+      ["LAST SEEN", last ? `${last.name}, ${ago(last.pushed_at)}` : "never. ghost."],
+    ];
+    const bar = "=".repeat(64);
+    await sleep(500);
+    print("");
+    print(bar, "accent");
+    print(`  FILE ${fileNo} // SUBJECT: @${u.login} // STATUS: ACTIVE`, "accent");
+    print(bar, "accent");
+    print("");
+    for (const [k, v] of rows) {
+      print(`  ${(k + " ").padEnd(15, ".")} ${v}`);
+      await sleep(90);
+    }
+    print("");
+    print("  ASSESSMENT", "dim");
+    for (const note of assess(u, own, stars)) print(`    ${note}`);
+    print("");
+    print(bar, "accent");
+    print("");
+    if (!agent || agent.login === u.login.toLowerCase()) {
+      agent = { login: u.login.toLowerCase(), codename };
+      setClearance(`AGENT ${codename}`, "ok");
+      setPrompt();
+      print("this one doesn't self-destruct. screenshot it.", "dim");
+      print("send it to someone who'd crack file 13 faster than you.", "dim");
+    } else {
+      print("pulling files on other people now. that's how it starts.", "dim");
+    }
   }
 
   const HINTS = [
@@ -158,7 +311,7 @@
       print("  unlock <key>              open the vault");
       if (drop) print("  board                     the grid from the commit message");
       print("  cat <file>                read a file");
-      print("  checkin <codeword> <you>  get your name on the wall (after unlock)");
+      if (burned) print("  file <username>           pull the file on anyone");
       print("  hint [1-4]                a nudge, if you need one");
       print("  ls · whoami · clear · history");
       if (!drop) print("some commands aren't listed. the orders know which.", "dim");
@@ -189,60 +342,62 @@
     },
 
     ls() {
-      const files = [dossier ? "dossier.txt" : "vault.enc  (locked)"];
+      const files = [burned ? "vault.enc  (burned)" : "vault.enc  (locked)"];
       if (drop) files.push("nickel.txt");
       print(files.join("    "));
     },
 
     whoami() {
-      print(dossier ? "agent. you earned it." : "visitor. clearance: none.");
+      if (agent) return print(`agent ${agent.codename}. @${agent.login}. we know.`);
+      print(burned ? "an agent without a file. try `file <your-username>`." : "visitor. clearance: none.");
     },
 
     async unlock(args) {
       const pass = args.join("").toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!pass) return print("usage: unlock <key>", "dim");
-      if (dossier) return print("already open, agent. try `cat dossier.txt`.", "dim");
       print("deriving key (600,000 rounds)...", "dim");
-      input.disabled = true;
+      let text;
       try {
-        dossier = await openVault(pass);
-        setCleared();
-        print("access granted.", "ok");
-        print("");
-        await typeOut(dossier);
-        print("");
-        print("next: `checkin <codeword> <your-github-username>`", "dim");
+        text = await openVault(pass);
       } catch (e) {
-        print(e.message === "vault corrupted" ? "the vault is damaged. tell the owner." : "access denied.", "accent");
-      } finally {
-        input.disabled = false;
-        input.focus();
+        return print(e.message === "vault corrupted" ? "the vault is damaged. tell the owner." : "access denied.", "accent");
       }
+      dossier = text;
+      setClearance("GRANTED", "ok");
+      setPrompt();
+      print("access granted.", "ok");
+      print("");
+      const box = await renderBurnable(dossier);
+      print("");
+      await selfDestruct(box);
+      print("");
+      if (agent) {
+        print(`your file's still here, agent ${agent.codename}. \`file ${agent.login}\`.`, "dim");
+        setPrompt();
+        return;
+      }
+      await sleep(900);
+      await typeOut("we kept one file.\nyours.\n", "accent", 700);
+      mode = "username";
+      setPrompt();
     },
 
     async cat(args) {
-      if (args[0] === "vault.enc") return print("it's encrypted. that's the point.", "dim");
+      if (args[0] === "vault.enc") return print(burned ? "ashes." : "it's encrypted. that's the point.", "dim");
       if (args[0] === "nickel.txt") {
         if (!drop) return print("cat: nickel.txt: no such file", "dim");
         return typeOut(drop.file.trimEnd(), "", 4);
       }
-      if (args[0] !== "dossier.txt") return print(`cat: ${args[0] || ""}: no such file`, "dim");
-      if (!dossier) return print("cat: dossier.txt: permission denied", "accent");
-      await typeOut(dossier, "", 4);
+      if (args[0] === "dossier.txt") {
+        return print(burned ? "cat: dossier.txt: it burned. `unlock` again if you need another look." : "cat: dossier.txt: permission denied", "accent");
+      }
+      print(`cat: ${args[0] || ""}: no such file`, "dim");
     },
 
-    async checkin(args) {
-      if (!dossier) return print("the wall is for agents. unlock the vault first.", "accent");
-      const [codeword, user] = args;
-      if (!codeword || !user) return print("usage: checkin <codeword> <your-github-username>", "dim");
-      const hash = await sha256hex(`${codeword.toLowerCase()}:${user.toLowerCase()}`);
-      print("your proof:", "dim");
-      print(hash);
-      print("");
-      print("only you can use it. the board checks it against your username.", "dim");
-      const url = `https://github.com/${REPO}/issues/new?title=check-in&body=${hash}`;
-      printLink("→ submit check-in", url);
-      print("if the codeword is wrong, the board will tell you. nothing else is sent anywhere.", "dim");
+    async file(args) {
+      if (!burned) return print("file: command not found. try `help`.", "dim");
+      if (!args[0]) return print("usage: file <github-username>", "dim");
+      await fileOn(args[0]);
     },
 
     hint(args) {
@@ -263,7 +418,7 @@
 
     sudo() { print("nice try, agent. this incident will be reported.", "accent"); },
     rm() { print("the board appreciates your enthusiasm.", "dim"); },
-    exit() { print("there's no leaving. only the wall.", "dim"); },
+    exit() { print("close the tab if you like. we'll still have your file.", "dim"); },
   };
 
   async function run(line) {
@@ -279,8 +434,18 @@
       const line = input.value;
       input.value = "";
       print(`${ps.textContent} ${line}`, "dim");
-      if (line.trim()) { history.push(line); hIdx = history.length; }
-      await run(line);
+      input.disabled = true;
+      if (mode === "username") {
+        mode = "cmd";
+        setPrompt();
+        if (line.trim()) await fileOn(line);
+        else print("suit yourself. `file <username>` whenever you're ready.", "dim");
+      } else {
+        if (line.trim()) { history.push(line); hIdx = history.length; }
+        await run(line);
+      }
+      input.disabled = false;
+      input.focus();
     } else if (e.key === "ArrowUp" && hIdx > 0) {
       input.value = history[--hIdx]; e.preventDefault();
     } else if (e.key === "ArrowDown") {
@@ -292,6 +457,7 @@
   });
 
   document.addEventListener("click", () => { if (!getSelection().toString()) input.focus(); });
+  document.addEventListener("keydown", (e) => { if (mode === "burning" && e.key === "Enter") skipBurn = true; });
 
   (async () => {
     await typeOut([

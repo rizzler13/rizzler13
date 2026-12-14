@@ -18,14 +18,14 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',mo
 <text x="40" y="132" fill="#7d8590">OCCUPATION</text>
 <text x="166.0" y="132" fill="#e6edf3">tinkerer</text>
 <text x="40" y="160" fill="#7d8590">ABOUT</text>
-<text x="166.0" y="160" fill="#000000">nice try. this isn&#x27;t how it works.</text>
-<rect class="bar" x="163.0" y="146" width="312.0" height="19" fill="#000000" style="animation-delay:1.20s"/>
+<text x="166.0" y="160" fill="#e6edf3">nice try. this isn&#x27;t how it works.</text>
+<rect class="bar" x="163.0" y="146" width="312.0" height="19" fill="#e6edf3" style="animation-delay:1.20s"/>
 <text x="40" y="188" fill="#7d8590">FOCUS</text>
-<text x="166.0" y="188" fill="#000000">read the standing orders.</text>
-<rect class="bar" x="163.0" y="174" width="240.0" height="19" fill="#000000" style="animation-delay:1.55s"/>
+<text x="166.0" y="188" fill="#e6edf3">read the standing orders.</text>
+<rect class="bar" x="163.0" y="174" width="240.0" height="19" fill="#e6edf3" style="animation-delay:1.55s"/>
 <text x="40" y="216" fill="#7d8590">CONTACT</text>
-<text x="166.0" y="216" fill="#000000">first letters, agent.</text>
-<rect class="bar" x="163.0" y="202" width="195.0" height="19" fill="#000000" style="animation-delay:1.90s"/>
+<text x="166.0" y="216" fill="#e6edf3">first letters, agent.</text>
+<rect class="bar" x="163.0" y="202" width="195.0" height="19" fill="#e6edf3" style="animation-delay:1.90s"/>
 <text x="40" y="244" fill="#7d8590">CLEARANCE</text>
 <text x="166.0" y="244" fill="#e6edf3">you don&#x27;t have it. yet.</text>
 <rect class="cur" x="377.0" y="231" width="9" height="17" fill="#e6edf3"/>

@@ -109,24 +109,89 @@
   }
 
   const HINTS = [
-    "the standing orders were written for people who read down, not across.",
-    "not every ref is a branch or a tag. ask the remote what it's holding.",
-    "brooklyn, 1953. a newsboy drops a nickel and it splits in two.",
-    "the commit message is the top row of the board. the spaces are the holes.",
+    "the standing orders on the README were written for people who read down, not across.",
+    "what the orders spell is a command. run it here.",
+    "a 2 or a 6 starts a pair of digits. everything else stands alone. the `board` has the rest.",
+    "the message names the key. unlock doesn't care about case or spaces.",
   ];
+
+  // the dead drop is a real git ref on the profile repo; this reads it live
+  let drop = null;
+
+  async function lsRemote() {
+    print("reading refs from github.com/" + REPO + " ...", "dim");
+    const res = await fetch(`https://api.github.com/repos/${REPO}/git/refs`);
+    if (!res.ok) return print("the remote isn't answering (github rate limit?). try again in a bit.", "accent");
+    for (const r of await res.json()) {
+      const hidden = !r.ref.startsWith("refs/heads/") && !r.ref.startsWith("refs/tags/");
+      print(`${r.object.sha.slice(0, 7)}  ${r.ref}${hidden ? "   ← not a branch. not a tag." : ""}`, hidden ? "accent" : "");
+    }
+    print("");
+    print("`fetch <ref>` to see what's inside.", "dim");
+  }
+
+  async function fetchRef(name) {
+    if (!name) return print("usage: fetch <ref>", "dim");
+    const ref = name.replace(/^refs\//, "");
+    const res = await fetch(`https://api.github.com/repos/${REPO}/git/refs`);
+    if (!res.ok) return print("the remote isn't answering (github rate limit?). try again in a bit.", "accent");
+    const refs = await res.json();
+    const hit = refs.find((r) => r.ref === `refs/${ref}` || r.ref.endsWith(`/${ref}`));
+    if (!hit) return print(`fatal: couldn't find remote ref ${name}`, "accent");
+    if (hit.ref.startsWith("refs/heads/")) return print("that's just the README. nothing hidden there.", "dim");
+    const sha = hit.object.sha;
+    const commit = await (await fetch(`https://api.github.com/repos/${REPO}/git/commits/${sha}`)).json();
+    const file = await (await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/nickel.txt`)).text();
+    drop = { sha, message: commit.message.trim(), file };
+    print(`commit ${sha.slice(0, 7)}`, "accent");
+    print(`    ${drop.message}`);
+    print("");
+    print("nickel.txt", "dim");
+    await typeOut(file.trimEnd(), "", 40);
+    print("");
+    print("new command unlocked: `board`", "ok");
+  }
 
   const commands = {
     help() {
       print("commands", "dim");
       print("  unlock <key>              open the vault");
-      print("  cat dossier.txt           read the file (after unlock)");
+      if (drop) print("  board                     the grid from the commit message");
+      print("  cat <file>                read a file");
       print("  checkin <codeword> <you>  get your name on the wall (after unlock)");
       print("  hint [1-4]                a nudge, if you need one");
       print("  ls · whoami · clear · history");
+      if (!drop) print("some commands aren't listed. the orders know which.", "dim");
+    },
+
+    "ls-remote": lsRemote,
+    lsremote: lsRemote,
+    fetch: (args) => fetchRef(args[args.length - 1]),
+
+    git(args) {
+      const [sub, ...rest] = args;
+      if (sub === "ls-remote") return lsRemote();
+      if (sub === "fetch" || sub === "show") return fetchRef(rest[rest.length - 1]);
+      print(`git ${sub || ""}: this terminal only knows what a field agent needs.`, "dim");
+    },
+
+    board() {
+      if (!drop) return print("board: command not found. try `help`.", "dim");
+      print("the top row is the commit message. the gaps are the holes,", "dim");
+      print("and they label the two rows below.", "dim");
+      print("");
+      print("     0  1  2  3  4  5  6  7  8  9");
+      print("     E  T  ·  A  O  N  ·  R  I  S");
+      print("  2  B  C  D  F  G  H  J  K  L  M");
+      print("  6  P  Q  /  U  V  W  X  Y  Z  .");
+      print("");
+      print("e.g. 1 = T, 25 = H, 0 = E  →  1250 = THE", "dim");
     },
 
     ls() {
-      print(dossier ? "dossier.txt" : "vault.enc  (locked)", dossier ? "" : "dim");
+      const files = [dossier ? "dossier.txt" : "vault.enc  (locked)"];
+      if (drop) files.push("nickel.txt");
+      print(files.join("    "));
     },
 
     whoami() {
@@ -134,7 +199,7 @@
     },
 
     async unlock(args) {
-      const pass = args.join(" ");
+      const pass = args.join("").toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!pass) return print("usage: unlock <key>", "dim");
       if (dossier) return print("already open, agent. try `cat dossier.txt`.", "dim");
       print("deriving key (600,000 rounds)...", "dim");
@@ -157,6 +222,10 @@
 
     async cat(args) {
       if (args[0] === "vault.enc") return print("it's encrypted. that's the point.", "dim");
+      if (args[0] === "nickel.txt") {
+        if (!drop) return print("cat: nickel.txt: no such file", "dim");
+        return typeOut(drop.file.trimEnd(), "", 4);
+      }
       if (args[0] !== "dossier.txt") return print(`cat: ${args[0] || ""}: no such file`, "dim");
       if (!dossier) return print("cat: dossier.txt: permission denied", "accent");
       await typeOut(dossier, "", 4);
@@ -230,8 +299,9 @@
       "",
       "you found the door. the key is up to you.",
       "",
-      "no key yet? the trail starts at github.com/rizzler13,",
-      "in the standing orders. `hint 1` if you're stuck.",
+      "no key yet? the trail starts in the standing orders",
+      "at github.com/rizzler13. everything after that happens here.",
+      "`hint 1` if you're stuck.",
       "",
       "type `help`.",
       "",

@@ -7,14 +7,14 @@
 ### the trail
 
 the rest of this file is locked in a vault. the key isn't guessable; you have to follow the trail to it.
-it starts right below. bring a terminal.
+no clone, no install. about ten minutes, a browser, and the [terminal →](https://rizzler13.github.io/rizzler13/)
 
 ```
 [1] the orders  ──▶  [2] ░░░░░░░░░░  ──▶  [3] ░░░░░░░░░░  ──▶  [4] the vault  ──▶  the wall
-     ▲ start here                                                  (last step)
+     ▲ start here       (in the terminal from here on)
 ```
 
-stuck? the [vault terminal](https://rizzler13.github.io/rizzler13/) takes `hint 1` to `hint 4`.
+stuck? the terminal takes `hint 1` to `hint 4`.
 
 ### [1] standing orders
 

@@ -4,10 +4,19 @@
   <img alt="FILE 13. subject: rizzler13. occupation: tinkerer. about, focus, contact: redacted. clearance: you don't have it. yet." src="assets/dossier-dark.svg" width="100%">
 </picture>
 
-the rest of this file is in the [vault](vault.md). the key is somewhere in this repo.
-no brute force needed. none will help. **[→ open terminal](https://rizzler13.github.io/rizzler13/)**
+### the trail
 
-### standing orders
+the rest of this file is locked in a vault. the key isn't guessable; you have to follow the trail to it.
+it starts right below. bring a terminal.
+
+```
+[1] the orders  ──▶  [2] ░░░░░░░░░░  ──▶  [3] ░░░░░░░░░░  ──▶  [4] the vault  ──▶  the wall
+     ▲ start here                                                  (last step)
+```
+
+stuck? the [vault terminal](https://rizzler13.github.io/rizzler13/) takes `hint 1` to `hint 4`.
+
+### [1] standing orders
 
 ```
 Leave nothing on main you can't explain.

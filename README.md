@@ -33,8 +33,8 @@ End every transmission with a full stop.
 
 |     |     |
 | --- | --- |
-| **[vāk](https://github.com/rizzler13/vak)** | a voice agent you talk your day through. it catches what you committed to, plans it into the time you actually have, and nudges you when things slip. english, hindi, and the mix of both. |
+| **[saraswati](https://saraswati-eight.vercel.app)** | a radar for AI research. arXiv + hugging face trending + github star velocity, ranked, with an agent to talk any paper through. |
+| **[vāk](https://vak-e0cu.onrender.com)** | a voice agent you talk your day through. it catches what you committed to, plans it into the time you actually have, and nudges you when things slip. english, hindi, and the mix of both. |
 | **[mlx-d](https://github.com/rizzler13/mlx-d)** | LLaDA, a masked diffusion language model, running locally on apple silicon with MLX. no left-to-right, no KV cache. [blog →](https://diffusiononmlx.netlify.app/) |
-| **[saraswati](https://github.com/rizzler13/saraswati)** | a radar for AI research. arXiv + hugging face trending + github star velocity, ranked, with an agent to talk any paper through. |
 
 **accepted upstream:** [element-web#34427](https://github.com/element-hq/element-web/pull/34427) · [aslprep#649](https://github.com/PennLINC/aslprep/pull/649)
